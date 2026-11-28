@@ -74,6 +74,8 @@ function sanitizeSettings(candidate) {
       : DEFAULT_SETTINGS.mapWeatherLayer,
     homeCity: sanitizeCityRecord(candidate.homeCity, DEFAULT_HOME_CITY),
     isDemoSourceNoticeDismissed: candidate.isDemoSourceNoticeDismissed === true,
+    hasResolvedInitialLocation: candidate.hasResolvedInitialLocation === true,
+    isHomeCityUserSelected: candidate.isHomeCityUserSelected === true,
   };
 }
 

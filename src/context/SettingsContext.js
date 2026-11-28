@@ -41,6 +41,11 @@ export const DEFAULT_SETTINGS = {
   homeCity: DEFAULT_HOME_CITY,
   // Set once the user closes the "running on the keyless demo source" notice.
   isDemoSourceNoticeDismissed: false,
+  // The first visit tries one IP-based location lookup and records the attempt.
+  hasResolvedInitialLocation: false,
+  // True only when a person picked the home city themselves, which stops the
+  // IP lookup from ever overwriting their choice.
+  isHomeCityUserSelected: false,
 };
 
 /**

@@ -5,10 +5,11 @@ import MapOutlinedIcon from '@mui/icons-material/MapOutlined';
 import {
   buildBaseMapTileConfiguration,
   buildWeatherOverlayTileConfiguration,
+  resolveWeatherOverlayLegend,
 } from '../services/mapTileProviders.js';
 import { MAP_LAYER_OPTIONS } from '../services/browserSettingsStorage.js';
 
-const DEFAULT_MAP_ZOOM_LEVEL = 9;
+const DEFAULT_MAP_ZOOM_LEVEL = 11;
 
 /**
  * Leaflet owns a real DOM node, so this component is the one place where an
@@ -26,6 +27,7 @@ class WeatherMapPanel extends React.Component {
     this.baseTileLayer = null;
     this.weatherOverlayLayer = null;
     this.locationMarker = null;
+    this.locationHalo = null;
   }
 
   componentDidMount() {
@@ -95,6 +97,7 @@ class WeatherMapPanel extends React.Component {
     this.baseTileLayer = null;
     this.weatherOverlayLayer = null;
     this.locationMarker = null;
+    this.locationHalo = null;
   }
 
   moveMapToCoordinates() {
@@ -105,6 +108,10 @@ class WeatherMapPanel extends React.Component {
     }
 
     this.mapInstance.setView([latitude, longitude], DEFAULT_MAP_ZOOM_LEVEL);
+
+    if (this.locationHalo) {
+      this.locationHalo.setLatLng([latitude, longitude]);
+    }
 
     if (this.locationMarker) {
       this.locationMarker.setLatLng([latitude, longitude]);
@@ -155,6 +162,8 @@ class WeatherMapPanel extends React.Component {
     this.weatherOverlayLayer = L.tileLayer(overlayConfiguration.tileUrlTemplate, {
       attribution: overlayConfiguration.attribution,
       opacity: overlayConfiguration.opacity,
+      className: overlayConfiguration.className,
+      zIndex: 420,
       maxZoom: 19,
     }).addTo(this.mapInstance);
   }
@@ -166,12 +175,22 @@ class WeatherMapPanel extends React.Component {
       return;
     }
 
-    this.locationMarker = L.circleMarker([latitude, longitude], {
-      radius: 8,
+    this.locationHalo = L.circle([latitude, longitude], {
+      radius: 2500,
       color: '#7cc4ff',
-      weight: 3,
+      weight: 1,
+      opacity: 0.55,
       fillColor: '#7cc4ff',
-      fillOpacity: 0.35,
+      fillOpacity: 0.14,
+      interactive: false,
+    }).addTo(this.mapInstance);
+
+    this.locationMarker = L.circleMarker([latitude, longitude], {
+      radius: 9,
+      color: '#ffffff',
+      weight: 3,
+      fillColor: '#2f8fff',
+      fillOpacity: 0.95,
     })
       .addTo(this.mapInstance)
       .bindPopup(locationLabel || 'Selected location');
@@ -208,6 +227,49 @@ class WeatherMapPanel extends React.Component {
           </MenuItem>
         ))}
       </Select>
+    );
+  }
+
+  renderOverlayLegend() {
+    const { activeMapLayer, hasWeatherApiKey } = this.props;
+
+    if (!hasWeatherApiKey || !activeMapLayer || activeMapLayer === 'none') {
+      return null;
+    }
+
+    const overlayLegend = resolveWeatherOverlayLegend(activeMapLayer);
+
+    if (!overlayLegend) {
+      return null;
+    }
+
+    return (
+      <Stack
+        direction="row"
+        spacing={1.25}
+        alignItems="center"
+        sx={{ px: 2.5, pb: 1.5, flexWrap: 'wrap', rowGap: 0.75 }}
+      >
+        <Typography variant="caption" sx={{ color: 'text.secondary', mr: 'auto' }}>
+          {overlayLegend.label} · OpenWeatherMap
+        </Typography>
+        <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+          {overlayLegend.minimumLabel}
+        </Typography>
+        <Box
+          sx={{
+            width: 132,
+            height: 8,
+            borderRadius: '4px',
+            border: '1px solid',
+            borderColor: 'divider',
+            background: `linear-gradient(90deg, ${overlayLegend.colorStops.join(', ')})`,
+          }}
+        />
+        <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+          {overlayLegend.maximumLabel}
+        </Typography>
+      </Stack>
     );
   }
 
@@ -256,6 +318,8 @@ class WeatherMapPanel extends React.Component {
             {this.renderLayerSelector()}
           </Stack>
         </Stack>
+
+        {this.renderOverlayLegend()}
 
         <Box
           ref={this.mapContainerRef}

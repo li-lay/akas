@@ -13,7 +13,7 @@ class ApplicationFooter extends React.Component {
             alignItems={{ xs: 'flex-start', sm: 'center' }}
           >
             <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-              Akas · University React assignment · class components, React Router, Context API
+              Akas · a simple BYOK weather dashboard
             </Typography>
             <Stack direction="row" spacing={2}>
               <Link

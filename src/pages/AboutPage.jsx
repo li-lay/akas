@@ -47,7 +47,7 @@ class AboutPage extends React.Component {
         <SectionHeading
           overline="About this project"
           title="Akas — a bring-your-own-key weather dashboard"
-          description="Akas (អាកាស, “sky” or “weather” in Khmer) was built for a university React assignment with Vite, React 18, MUI, React Router v6, Leaflet and Recharts. No backend, no login, no stored accounts."
+          description="Akas (អាកាស, “sky” or “weather” in Khmer) is a small BYOK weather dashboard built with Vite, React 18, MUI, React Router v6, Leaflet and Recharts. No backend, no login, no stored accounts."
         />
 
         <Paper
