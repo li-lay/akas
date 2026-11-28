@@ -10,8 +10,16 @@ import {
   loadPersistedApplicationState,
   savePersistedApplicationState,
 } from '../services/browserSettingsStorage.js';
+import { fetchApproximateLocationFromIpAddress } from '../services/ipLocationService.js';
 
 const MAXIMUM_SAVED_FAVORITE_CITIES = 12;
+
+/**
+ * Module scope, not component state: React 18 StrictMode mounts the provider
+ * twice in development, and the persisted flag only helps on the *next* page
+ * load. This stops the first visit from spending two lookup calls.
+ */
+let hasRequestedInitialLocationLookup = false;
 
 /**
  * Owns every piece of global application state.
@@ -36,14 +44,55 @@ class SettingsProvider extends React.Component {
   }
 
   componentDidMount() {
+    this.isComponentMounted = true;
+
     const persistedState = loadPersistedApplicationState();
 
-    this.setState({
-      settings: persistedState.settings,
-      favoriteCities: persistedState.favoriteCities,
-      hasHydratedFromStorage: true,
-    });
+    this.setState(
+      {
+        settings: persistedState.settings,
+        favoriteCities: persistedState.favoriteCities,
+        hasHydratedFromStorage: true,
+      },
+      this.resolveApproximateHomeCityFromIpAddress,
+    );
   }
+
+  componentWillUnmount() {
+    this.isComponentMounted = false;
+  }
+
+  /**
+   * Runs exactly once per browser, and only while the home city is still the
+   * built-in default. A choice made by a person always wins over IP guessing.
+   */
+  resolveApproximateHomeCityFromIpAddress = async () => {
+    const { settings } = this.state;
+
+    if (
+      hasRequestedInitialLocationLookup ||
+      settings.hasResolvedInitialLocation ||
+      settings.isHomeCityUserSelected
+    ) {
+      return;
+    }
+
+    hasRequestedInitialLocationLookup = true;
+
+    const approximateCity = await fetchApproximateLocationFromIpAddress();
+
+    if (!this.isComponentMounted) {
+      return;
+    }
+
+    this.setState((currentState) => ({
+      settings: {
+        ...currentState.settings,
+        hasResolvedInitialLocation: true,
+        homeCity: approximateCity ?? currentState.settings.homeCity,
+      },
+    }));
+  };
 
   componentDidUpdate(previousProps, previousState) {
     const { hasHydratedFromStorage, settings, favoriteCities } = this.state;
@@ -82,7 +131,11 @@ class SettingsProvider extends React.Component {
       longitude: Number.isFinite(cityRecord.longitude) ? cityRecord.longitude : null,
     };
 
-    this.updateSettings({ homeCity });
+    this.updateSettings({
+      homeCity,
+      isHomeCityUserSelected: true,
+      hasResolvedInitialLocation: true,
+    });
   };
 
   addFavoriteCity = (cityRecord) => {

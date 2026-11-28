@@ -22,6 +22,13 @@ body {
   isolation: isolate;
 }
 
+/* OpenWeatherMap overlay tiles are faint on their own; push saturation and
+   contrast so rain, temperature and wind read as data at a glance. */
+.weather-overlay-tiles {
+  filter: saturate(1.6) contrast(1.12) brightness(1.06);
+  mix-blend-mode: normal;
+}
+
 .leaflet-control-attribution {
   background: rgba(3, 7, 18, 0.62) !important;
   color: #cbd5e1 !important;

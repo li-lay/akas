@@ -1,5 +1,5 @@
 import React from 'react';
-import { Box, Typography } from '@mui/material';
+import { Box, Stack, Typography } from '@mui/material';
 import WaterDropOutlinedIcon from '@mui/icons-material/WaterDropOutlined';
 import WeatherConditionIcon from './WeatherConditionIcon.jsx';
 import { describeWeatherCondition } from '../utils/weatherConditionMapper.js';
@@ -11,6 +11,11 @@ import {
 } from '../utils/unitFormatter.js';
 import { formatShortDate, formatShortWeekday, isSameLocalDate } from '../utils/dateFormatter.js';
 
+/**
+ * A row is three columns instead of five: the day, its condition and its rain
+ * chance share one text block, so the layout cannot overflow when the card is
+ * narrow (the detail page puts this list in a ~320px column).
+ */
 function DailyForecastRow({ dailyPoint, rangeMinimum, rangeMaximum, temperatureUnit, todayLocalDate }) {
   const conditionVisual = describeWeatherCondition(dailyPoint.conditionGroup);
   const unitSymbol = getTemperatureUnitSymbol(temperatureUnit);
@@ -23,15 +28,13 @@ function DailyForecastRow({ dailyPoint, rangeMinimum, rangeMaximum, temperatureU
   const barWidthPercent = Math.max(((displayMaximum - displayMinimum) / totalRange) * 100, 6);
 
   const isToday = isSameLocalDate(dailyPoint.localDate, todayLocalDate);
+  const conditionLabel = dailyPoint.conditionDescription || conditionVisual.shortLabel;
 
   return (
     <Box
       sx={{
         display: 'grid',
-        gridTemplateColumns: {
-          xs: 'minmax(64px, 0.8fr) 32px minmax(110px, 2fr)',
-          sm: 'minmax(78px, 0.7fr) 40px minmax(56px, 0.5fr) minmax(110px, 1.8fr) minmax(88px, 0.7fr)',
-        },
+        gridTemplateColumns: 'minmax(0, 1.15fr) 34px minmax(0, 1.45fr)',
         alignItems: 'center',
         gap: { xs: 1.25, sm: 2 },
         px: { xs: 1.5, sm: 2 },
@@ -41,13 +44,39 @@ function DailyForecastRow({ dailyPoint, rangeMinimum, rangeMaximum, temperatureU
         '&:hover': { bgcolor: 'rgba(148, 163, 184, 0.08)' },
       }}
     >
-      <Box>
-        <Typography sx={{ fontWeight: 600, fontSize: '0.95rem' }}>
-          {isToday ? 'Today' : formatShortWeekday(dailyPoint.localDate)}
-        </Typography>
-        <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-          {formatShortDate(dailyPoint.localDate)}
-        </Typography>
+      <Box sx={{ minWidth: 0 }}>
+        <Stack direction="row" spacing={0.75} alignItems="baseline" sx={{ minWidth: 0 }}>
+          <Typography sx={{ fontWeight: 600, fontSize: '0.95rem', whiteSpace: 'nowrap' }}>
+            {isToday ? 'Today' : formatShortWeekday(dailyPoint.localDate)}
+          </Typography>
+          <Typography variant="caption" sx={{ color: 'text.secondary', whiteSpace: 'nowrap' }}>
+            {formatShortDate(dailyPoint.localDate)}
+          </Typography>
+        </Stack>
+
+        <Stack
+          direction="row"
+          spacing={0.4}
+          alignItems="center"
+          sx={{ color: 'text.secondary', minWidth: 0, mt: 0.25 }}
+        >
+          <WaterDropOutlinedIcon sx={{ fontSize: 12, flexShrink: 0 }} />
+          <Typography
+            variant="caption"
+            sx={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', flexShrink: 0 }}
+          >
+            {Number.isFinite(dailyPoint.precipitationChancePercent)
+              ? formatPercentage(dailyPoint.precipitationChancePercent)
+              : '—'}
+          </Typography>
+          <Typography
+            variant="caption"
+            noWrap
+            sx={{ textTransform: 'capitalize', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}
+          >
+            · {conditionLabel}
+          </Typography>
+        </Stack>
       </Box>
 
       <WeatherConditionIcon
@@ -57,37 +86,27 @@ function DailyForecastRow({ dailyPoint, rangeMinimum, rangeMaximum, temperatureU
         ariaLabel={conditionVisual.label}
       />
 
-      <Box sx={{ display: { xs: 'none', sm: 'flex' }, alignItems: 'center', gap: 0.4, color: 'text.secondary' }}>
-        <WaterDropOutlinedIcon sx={{ fontSize: 13 }} />
-        <Typography variant="caption" sx={{ fontVariantNumeric: 'tabular-nums' }}>
-          {Number.isFinite(dailyPoint.precipitationChancePercent)
-            ? formatPercentage(dailyPoint.precipitationChancePercent)
-            : '—'}
-        </Typography>
-      </Box>
-
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
         <Typography
           variant="caption"
           sx={{
             color: 'text.secondary',
-            width: 32,
+            width: 30,
+            flexShrink: 0,
             textAlign: 'right',
             fontSize: '0.75rem',
             fontVariantNumeric: 'tabular-nums',
           }}
         >
-          {formatTemperatureValue(dailyPoint.minimumC, temperatureUnit)}
-          <Typography component="span" variant="caption" sx={{ color: 'text.secondary' }}>
-            °
-          </Typography>
+          {formatTemperatureValue(dailyPoint.minimumC, temperatureUnit)}°
         </Typography>
+
         <Box
           sx={{
             position: 'relative',
             flex: 1,
             height: 6,
-            minWidth: 48,
+            minWidth: 36,
             borderRadius: 999,
             bgcolor: 'rgba(148, 163, 184, 0.18)',
             overflow: 'hidden',
@@ -105,8 +124,15 @@ function DailyForecastRow({ dailyPoint, rangeMinimum, rangeMaximum, temperatureU
             }}
           />
         </Box>
+
         <Typography
-          sx={{ fontSize: '0.9rem', fontWeight: 600, width: 34, fontVariantNumeric: 'tabular-nums' }}
+          sx={{
+            fontSize: '0.9rem',
+            fontWeight: 600,
+            flexShrink: 0,
+            fontVariantNumeric: 'tabular-nums',
+            whiteSpace: 'nowrap',
+          }}
         >
           {formatTemperatureValue(dailyPoint.maximumC, temperatureUnit)}
           <Typography component="span" variant="caption" sx={{ color: 'text.secondary' }}>
@@ -114,18 +140,6 @@ function DailyForecastRow({ dailyPoint, rangeMinimum, rangeMaximum, temperatureU
           </Typography>
         </Typography>
       </Box>
-
-      <Typography
-        variant="caption"
-        sx={{
-          display: { xs: 'none', sm: 'block' },
-          color: 'text.secondary',
-          textTransform: 'capitalize',
-          textAlign: 'right',
-        }}
-      >
-        {dailyPoint.conditionDescription || conditionVisual.shortLabel}
-      </Typography>
     </Box>
   );
 }
