@@ -1,21 +1,64 @@
 import React from 'react';
 import { Box, Container, Link, Stack, Typography } from '@mui/material';
+import GitHubIcon from '@mui/icons-material/GitHub';
 
 class ApplicationFooter extends React.Component {
   render() {
     return (
       <Box component="footer" sx={{ borderTop: '1px solid', borderColor: 'divider', py: 3, mt: 6 }}>
         <Container maxWidth="lg">
-          <Stack
-            direction={{ xs: 'column', sm: 'row' }}
-            spacing={1}
-            justifyContent="space-between"
-            alignItems={{ xs: 'flex-start', sm: 'center' }}
+          {/* Three tracks on desktop so the credit sits dead centre between the
+              app line and the provider links; one stacked column on mobile. */}
+          <Box
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'minmax(0, 1fr) auto minmax(0, 1fr)' },
+              columnGap: 3,
+              rowGap: 1,
+              alignItems: 'center',
+            }}
           >
-            <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+            <Typography
+              variant="caption"
+              sx={{ color: 'text.secondary', justifySelf: 'start' }}
+            >
               Akas · a simple BYOK weather dashboard
             </Typography>
-            <Stack direction="row" spacing={2}>
+            <Typography
+              variant="caption"
+              sx={{
+                color: 'text.secondary',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 0.5,
+                justifySelf: { xs: 'start', sm: 'center' },
+              }}
+            >
+              Developed by
+              <Link
+                href="https://github.com/li-lay"
+                target="_blank"
+                rel="noreferrer"
+                color="inherit"
+                underline="hover"
+                sx={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 0.5,
+                  fontWeight: 600,
+                  color: 'text.primary',
+                  '&:hover': { color: 'primary.main' },
+                }}
+              >
+                <GitHubIcon sx={{ fontSize: 15 }} />
+                LILAY
+              </Link>
+            </Typography>
+            <Stack
+              direction="row"
+              spacing={2}
+              sx={{ justifySelf: { xs: 'start', sm: 'end' }, flexWrap: 'wrap', rowGap: 0.5 }}
+            >
               <Link
                 href="https://openweathermap.org/"
                 target="_blank"
@@ -50,7 +93,7 @@ class ApplicationFooter extends React.Component {
                 OpenStreetMap
               </Link>
             </Stack>
-          </Stack>
+          </Box>
         </Container>
       </Box>
     );
